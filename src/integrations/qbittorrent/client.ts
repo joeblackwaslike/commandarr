@@ -27,19 +27,16 @@ async function authenticate(baseUrl: string, username: string, password: string)
     throw new Error('qBittorrent authentication failed: invalid credentials');
   }
 
-  // Extract SID cookie from Set-Cookie header
+  // qBittorrent 5.x names the cookie QBT_SID_<port>; older builds use SID. Clients on the
+  // auth-bypass subnet whitelist get no cookie at all, and need none.
   const setCookie = response.headers.get('set-cookie') ?? '';
-  const sidMatch = setCookie.match(/SID=([^;]+)/);
-  if (!sidMatch) {
-    throw new Error('qBittorrent authentication failed: no SID cookie returned');
-  }
-
-  return sidMatch[1];
+  const match = setCookie.match(/(SID|QBT_SID_\d+)=([^;]+)/);
+  return match ? `${match[1]}=${match[2]}` : '';
 }
 
 async function qbFetch(
   baseUrl: string,
-  sid: string,
+  cookie: string,
   method: string,
   path: string,
   body?: string,
@@ -47,9 +44,8 @@ async function qbFetch(
 ): Promise<any> {
   const url = new URL(path, baseUrl);
 
-  const headers: Record<string, string> = {
-    Cookie: `SID=${sid}`,
-  };
+  const headers: Record<string, string> = {};
+  if (cookie) headers.Cookie = cookie;
 
   if (body && contentType) {
     headers['Content-Type'] = contentType;
@@ -76,12 +72,12 @@ async function qbFetch(
 
 export function createClient(creds: QBittorrentCredentials): IntegrationClient {
   const baseUrl = creds.url.replace(/\/+$/, '');
-  const { username, password } = creds;
+  const { username = '', password = '' } = creds;
 
   let sid: string | null = null;
 
   async function ensureAuth(): Promise<string> {
-    if (!sid) {
+    if (sid === null) {
       sid = await authenticate(baseUrl, username, password);
     }
     return sid;
