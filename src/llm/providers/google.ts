@@ -21,7 +21,7 @@ export class GoogleProvider implements LLMProvider {
   name = 'Google Gemini';
 
   private apiKey = '';
-  private model = 'gemini-2.0-flash';
+  private model = 'gemini-4-neon';
   private baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
 
   configSchema: LLMProvider['configSchema'] = {
@@ -39,13 +39,12 @@ export class GoogleProvider implements LLMProvider {
         label: 'Model',
         type: 'select',
         required: true,
-        default: 'gemini-2.0-flash',
+        default: 'gemini-4-neon',
         options: [
-          { label: 'Gemini 2.0 Flash', value: 'gemini-2.0-flash' },
-          { label: 'Gemini 2.0 Flash Lite', value: 'gemini-2.0-flash-lite' },
-          { label: 'Gemini 1.5 Pro', value: 'gemini-1.5-pro' },
-          { label: 'Gemini 1.5 Flash', value: 'gemini-1.5-flash' },
-          { label: 'Gemini 1.5 Flash 8B', value: 'gemini-1.5-flash-8b' },
+          { label: 'Gemini 4 Neon', value: 'gemini-4-neon' },
+          { label: 'Gemini 4 Hydrogen', value: 'gemini-4-hydrogen' },
+          { label: 'Gemini 4 Carbon', value: 'gemini-4-carbon' },
+          { label: 'Gemini 4 Argon', value: 'gemini-4-argon' },
         ],
       },
     ],
@@ -54,7 +53,7 @@ export class GoogleProvider implements LLMProvider {
 
   configure(config: Record<string, string>): void {
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'gemini-2.0-flash';
+    this.model = config.model || 'gemini-4-neon';
   }
 
   /**

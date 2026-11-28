@@ -6,7 +6,7 @@ export class OpenRouterProvider implements LLMProvider {
   name = 'OpenRouter';
 
   private apiKey = '';
-  private model = 'openai/gpt-4o';
+  private model = 'anthropic/claude-sonnet-5.5';
   private baseUrl = 'https://openrouter.ai/api/v1';
 
   configSchema: LLMProvider['configSchema'] = {
@@ -24,16 +24,16 @@ export class OpenRouterProvider implements LLMProvider {
         label: 'Model',
         type: 'select',
         required: true,
-        default: 'openai/gpt-4o',
+        default: 'anthropic/claude-sonnet-5.5',
         options: [
-          { label: 'GPT-4o (OpenAI)', value: 'openai/gpt-4o' },
-          { label: 'GPT-4o Mini (OpenAI)', value: 'openai/gpt-4o-mini' },
-          { label: 'Claude 3.5 Sonnet (Anthropic)', value: 'anthropic/claude-3.5-sonnet' },
-          { label: 'Claude 3 Haiku (Anthropic)', value: 'anthropic/claude-3-haiku' },
-          { label: 'Gemini Pro 1.5 (Google)', value: 'google/gemini-pro-1.5' },
-          { label: 'Llama 3.1 70B (Meta)', value: 'meta-llama/llama-3.1-70b-instruct' },
-          { label: 'Mixtral 8x7B (Mistral)', value: 'mistralai/mixtral-8x7b-instruct' },
-          { label: 'DeepSeek V3 (DeepSeek)', value: 'deepseek/deepseek-chat' },
+          { label: 'Claude Fable 5.2 (Anthropic)', value: 'anthropic/claude-fable-5.2' },
+          { label: 'Claude Opus 5.5 (Anthropic)', value: 'anthropic/claude-opus-5.5' },
+          { label: 'Claude Sonnet 5.5 (Anthropic)', value: 'anthropic/claude-sonnet-5.5' },
+          { label: 'Claude Haiku 5.5 (Anthropic)', value: 'anthropic/claude-haiku-5.5' },
+          { label: 'GPT-6.2 Sol (OpenAI)', value: 'openai/gpt-6.2-sol' },
+          { label: 'GPT-6.2 Astra (OpenAI)', value: 'openai/gpt-6.2-astra' },
+          { label: 'Gemini 4 Neon (Google)', value: 'google/gemini-4-neon' },
+          { label: 'Gemini 4 Hydrogen (Google)', value: 'google/gemini-4-hydrogen' },
         ],
       },
     ],
@@ -42,7 +42,7 @@ export class OpenRouterProvider implements LLMProvider {
 
   configure(config: Record<string, string>): void {
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'openai/gpt-4o';
+    this.model = config.model || 'anthropic/claude-sonnet-5.5';
   }
 
   async *chat(messages: Message[], tools?: ToolDef[], options?: ChatOptions): AsyncGenerator<StreamChunk> {
@@ -149,29 +149,29 @@ export class OpenRouterProvider implements LLMProvider {
   }
 
   async listModels(): Promise<Model[]> {
-    if (!this.apiKey) return [];
-
     try {
-      const response = await fetch(`${this.baseUrl}/models`, {
-        headers: { Authorization: `Bearer ${this.apiKey}` },
-      });
+      const response = await fetch(`${this.baseUrl}/models`);
       if (!response.ok) return [];
 
       const data = await response.json() as {
         data?: {
           id: string;
           name: string;
+          created?: number;
           context_length?: number;
-          description?: string;
+          supported_parameters?: string[];
         }[];
       };
 
-      return (data.data || []).map((m) => ({
-        id: m.id,
-        name: m.name || m.id,
-        contextLength: m.context_length,
-        supportsTools: true,
-      }));
+      return (data.data || [])
+        .filter((m) => m.supported_parameters?.includes('tools') && !m.id.endsWith(':batch'))
+        .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
+        .map((m) => ({
+          id: m.id,
+          name: m.name || m.id,
+          contextLength: m.context_length,
+          supportsTools: true,
+        }));
     } catch {
       return [];
     }

@@ -42,7 +42,7 @@ export class OpenAIProvider implements LLMProvider {
   name = 'OpenAI';
 
   private apiKey = '';
-  private model = 'gpt-4o';
+  private model = 'gpt-6.2-sol';
   private orgId = '';
   private baseUrl = 'https://api.openai.com/v1';
 
@@ -61,16 +61,13 @@ export class OpenAIProvider implements LLMProvider {
         label: 'Model',
         type: 'select',
         required: true,
-        default: 'gpt-4o',
+        default: 'gpt-6.2-sol',
         options: [
-          { label: 'GPT-4o', value: 'gpt-4o' },
-          { label: 'GPT-4o Mini', value: 'gpt-4o-mini' },
-          { label: 'GPT-4 Turbo', value: 'gpt-4-turbo' },
-          { label: 'GPT-4', value: 'gpt-4' },
-          { label: 'GPT-3.5 Turbo', value: 'gpt-3.5-turbo' },
-          { label: 'o1', value: 'o1' },
-          { label: 'o1 Mini', value: 'o1-mini' },
-          { label: 'o3 Mini', value: 'o3-mini' },
+          { label: 'GPT-6.2 Astra Pro', value: 'gpt-6.2-astra-pro' },
+          { label: 'GPT-6.2 Astra', value: 'gpt-6.2-astra' },
+          { label: 'GPT-6.2 Sol Pro', value: 'gpt-6.2-sol-pro' },
+          { label: 'GPT-6.2 Sol', value: 'gpt-6.2-sol' },
+          { label: 'GPT-6.1 Terra', value: 'gpt-6.1-terra' },
         ],
       },
       {
@@ -87,7 +84,7 @@ export class OpenAIProvider implements LLMProvider {
 
   configure(config: Record<string, string>): void {
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'gpt-4o';
+    this.model = config.model || 'gpt-6.2-sol';
     this.orgId = config.orgId || '';
     if (config.baseUrl) this.baseUrl = config.baseUrl;
   }
@@ -213,15 +210,15 @@ export class OpenAIProvider implements LLMProvider {
       const response = await fetch(`${this.baseUrl}/models`, { headers });
       if (!response.ok) return [];
 
-      const data = await response.json() as { data?: { id: string; owned_by?: string }[] };
+      const data = await response.json() as { data?: { id: string; created?: number }[] };
       return (data.data || [])
-        .filter((m) => m.id.startsWith('gpt-') || m.id.startsWith('o1') || m.id.startsWith('o3'))
+        .filter((m) => /^(gpt-|o\d)/.test(m.id))
+        .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
         .map((m) => ({
           id: m.id,
           name: m.id,
           supportsTools: !m.id.includes('instruct'),
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id));
+        }));
     } catch {
       return [];
     }

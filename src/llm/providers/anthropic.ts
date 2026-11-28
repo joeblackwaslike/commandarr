@@ -14,12 +14,19 @@ interface AnthropicTool {
   input_schema: Record<string, unknown>;
 }
 
+const FALLBACK_MODELS: Model[] = [
+  { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', contextLength: 1000000, supportsTools: true },
+  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', contextLength: 1000000, supportsTools: true },
+  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', contextLength: 1000000, supportsTools: true },
+  { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', contextLength: 1000000, supportsTools: true },
+];
+
 export class AnthropicProvider implements LLMProvider {
   id = 'anthropic';
   name = 'Anthropic';
 
   private apiKey = '';
-  private model = 'claude-sonnet-4-20250514';
+  private model = 'claude-sonnet-5-5';
   private baseUrl = 'https://api.anthropic.com';
 
   configSchema: LLMProvider['configSchema'] = {
@@ -37,14 +44,8 @@ export class AnthropicProvider implements LLMProvider {
         label: 'Model',
         type: 'select',
         required: true,
-        default: 'claude-sonnet-4-20250514',
-        options: [
-          { label: 'Claude Opus 4', value: 'claude-opus-4-20250514' },
-          { label: 'Claude Sonnet 4', value: 'claude-sonnet-4-20250514' },
-          { label: 'Claude 3.5 Haiku', value: 'claude-3-5-haiku-20241022' },
-          { label: 'Claude 3 Opus', value: 'claude-3-opus-20240229' },
-          { label: 'Claude 3 Haiku', value: 'claude-3-haiku-20240307' },
-        ],
+        default: 'claude-sonnet-5-5',
+        options: FALLBACK_MODELS.map((m) => ({ label: m.name, value: m.id })),
       },
     ],
     testPrompt: 'Say "hello" in one word.',
@@ -52,7 +53,7 @@ export class AnthropicProvider implements LLMProvider {
 
   configure(config: Record<string, string>): void {
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'claude-sonnet-4-20250514';
+    this.model = config.model || 'claude-sonnet-5-5';
   }
 
   /**
@@ -296,14 +297,24 @@ export class AnthropicProvider implements LLMProvider {
   }
 
   async listModels(): Promise<Model[]> {
-    // Anthropic doesn't have a public models listing endpoint, return known models
-    return [
-      { id: 'claude-opus-4-20250514', name: 'Claude Opus 4', contextLength: 200000, supportsTools: true },
-      { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4', contextLength: 200000, supportsTools: true },
-      { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku', contextLength: 200000, supportsTools: true },
-      { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus', contextLength: 200000, supportsTools: true },
-      { id: 'claude-3-haiku-20240307', name: 'Claude 3 Haiku', contextLength: 200000, supportsTools: true },
-    ];
+    if (!this.apiKey) return FALLBACK_MODELS;
+
+    try {
+      const response = await fetch(`${this.baseUrl}/v1/models?limit=100`, {
+        headers: { 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
+      });
+      if (!response.ok) return FALLBACK_MODELS;
+
+      const data = await response.json() as { data?: { id: string; display_name?: string }[] };
+      const models = (data.data || []).map((m) => ({
+        id: m.id,
+        name: m.display_name || m.id,
+        supportsTools: true,
+      }));
+      return models.length ? models : FALLBACK_MODELS;
+    } catch {
+      return FALLBACK_MODELS;
+    }
   }
 
   supportsToolUse(): boolean {

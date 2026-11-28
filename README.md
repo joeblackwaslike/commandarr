@@ -142,9 +142,9 @@ Use any LLM provider. Set a priority order — if your primary goes down, Comman
 | [OpenRouter](https://openrouter.ai) | Recommended — access to 100+ models, one API key |
 | [Ollama](https://ollama.com) | Fully local, no API key needed, no data leaves your box |
 | [LM Studio](https://lmstudio.ai) | Local with a nice UI |
-| OpenAI | GPT-4o, GPT-4 |
-| Anthropic | Claude |
-| Google Gemini | Gemini Pro |
+| OpenAI | GPT-6.2 Sol, Astra |
+| Anthropic | Claude 5.x (Fable, Opus, Sonnet, Haiku) |
+| Google Gemini | Gemini 4 |
 | Custom endpoint | Any OpenAI-compatible API |
 
 Drag-and-drop to set fallback order in the web UI.
